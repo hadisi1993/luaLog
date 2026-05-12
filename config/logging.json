@@ -1,0 +1,64 @@
+{
+  "async": {
+    "enabled": true,
+    "queue_size": 8192,
+    "thread_count": 1,
+    "overflow_policy": "block"
+  },
+  "loggers": [
+    {
+      "name": "app",
+      "level": "debug",
+      "pattern": "[%Y-%m-%d %T.%e] [%^%l%$] [%n] %v",
+      "async": true,
+      "sinks": [
+        {
+          "type": "console",
+          "level": "info"
+        },
+        {
+          "type": "rotating_file",
+          "path": "logs/app.log",
+          "max_size": "10MB",
+          "max_files": 3,
+          "level": "debug"
+        }
+      ]
+    },
+    {
+      "name": "error",
+      "level": "error",
+      "pattern": "[%Y-%m-%d %T.%e] [%l] [%n] %v",
+      "async": true,
+      "sinks": [
+        {
+          "type": "rotating_file",
+          "path": "logs/error.log",
+          "max_size": "10MB",
+          "max_files": 5,
+          "level": "error"
+        }
+      ]
+    },
+    {
+      "name": "audit",
+      "level": "info",
+      "pattern": "[%Y-%m-%d %T] [%n] %v",
+      "async": false,
+      "sinks": [
+        {
+          "type": "daily_file",
+          "path": "logs/audit.log",
+          "hour": 0,
+          "minute": 0
+        }
+      ]
+    }
+  ],
+  "archive": {
+    "enabled": false,
+    "retention_days": 30,
+    "compress": true,
+    "archive_dir": "logs/archive"
+  }
+}

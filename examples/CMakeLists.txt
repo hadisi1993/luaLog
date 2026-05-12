@@ -1,0 +1,2 @@
+add_executable(lua_logger_basic basic_usage.cpp)
+target_link_libraries(lua_logger_basic PRIVATE lua_logger)
