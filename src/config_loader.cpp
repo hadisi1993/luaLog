@@ -21,6 +21,8 @@ constexpr size_t kMaxAsyncQueueSize = 1024 * 1024;
 /**
  * @brief 判断是否为 2 的幂
  * spdlog 的异步队列为了优化位运算，要求深度必须是 2 的幂。
+ * @param value 待检查的数值
+ * @retval bool 如果是 2 的幂则返回 true，否则返回 false
  */
 bool is_power_of_two(size_t value) {
     return value != 0 && (value & (value - 1)) == 0;
@@ -28,6 +30,8 @@ bool is_power_of_two(size_t value) {
 
 /**
  * @brief 检查字符串是否为合法的日志级别名
+ * @param level 待检查的级别字符串
+ * @retval bool 如果合法返回 true，否则返回 false
  */
 bool is_valid_level(const std::string& level) {
     static const std::unordered_set<std::string> levels = {
@@ -42,6 +46,8 @@ bool is_valid_level(const std::string& level) {
 
 /**
  * @brief 将纯数字字符串转为 size_t，带溢出检查
+ * @param value 数字字符串
+ * @retval std::optional<size_t> 转换后的数值，失败返回 std::nullopt
  */
 std::optional<size_t> parse_size_value(const std::string& value) {
     try {
@@ -56,12 +62,19 @@ std::optional<size_t> parse_size_value(const std::string& value) {
     }
 }
 
+/**
+ * @brief 判断 Sink 类型是否涉及文件操作
+ * @param type Sink 类型字符串
+ * @retval bool 如果是文件类型返回 true，否则返回 false
+ */
 bool is_file_sink(const std::string& type) {
     return type == "basic_file" || type == "file" || type == "rotating_file" || type == "daily_file";
 }
 
 /**
  * @brief 格式化验证错误列表为单一字符串
+ * @param errors 错误消息列表
+ * @retval std::string 格式化后的聚合错误字符串
  */
 std::string join_errors(const std::vector<std::string>& errors) {
     std::ostringstream oss;
@@ -74,6 +87,11 @@ std::string join_errors(const std::vector<std::string>& errors) {
 
 } // namespace
 
+/**
+ * @brief 从 JSON 文件读取配置
+ * @param filepath 文件路径
+ * @retval GlobalConfig 解析后的全局配置结构
+ */
 GlobalConfig ConfigLoader::load_from_file(const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()) {
@@ -90,6 +108,11 @@ GlobalConfig ConfigLoader::load_from_file(const std::string& filepath) {
     return load_from_json_string(json.dump());
 }
 
+/**
+ * @brief 解析 JSON 字符串配置
+ * @param json_str JSON 内容
+ * @retval GlobalConfig 解析后的全局配置结构
+ */
 GlobalConfig ConfigLoader::load_from_json_string(const std::string& json_str) {
     nlohmann::json json;
     try {
@@ -142,6 +165,11 @@ GlobalConfig ConfigLoader::load_from_json_string(const std::string& json_str) {
     return config;
 }
 
+/**
+ * @brief 验证配置结构的合法性
+ * @param config 配置对象
+ * @retval std::vector<std::string> 错误列表（为空则校验通过）
+ */
 std::vector<std::string> ConfigLoader::validate(const GlobalConfig& config) {
     std::vector<std::string> errors;
 
@@ -217,6 +245,11 @@ std::vector<std::string> ConfigLoader::validate(const GlobalConfig& config) {
     return errors;
 }
 
+/**
+ * @brief 解析文件大小字符串
+ * @param size_str 类似 "10MB", "1GB" 的字符串
+ * @retval size_t 对应的字节数
+ */
 size_t ConfigLoader::parse_size_string(const std::string& size_str) {
     static const std::regex pattern(R"(^\s*(\d+)\s*([KMG]?B?)?\s*$)", std::regex::icase);
     std::smatch match;
@@ -235,6 +268,12 @@ size_t ConfigLoader::parse_size_string(const std::string& size_str) {
     return value;
 }
 
+/**
+ * @brief 解析单个 Sink JSON
+ * @param json JSON 对象
+ * @param sink 输出配置结构
+ * @retval None
+ */
 void ConfigLoader::parse_sink_config(const nlohmann::json& json, SinkConfig& sink) {
     sink.type = json.at("type").get<std::string>();
     if (json.contains("path")) sink.path = json.at("path").get<std::string>();
@@ -246,6 +285,12 @@ void ConfigLoader::parse_sink_config(const nlohmann::json& json, SinkConfig& sin
     if (json.contains("pattern")) sink.pattern = json.at("pattern").get<std::string>();
 }
 
+/**
+ * @brief 解析单个 Logger JSON
+ * @param json JSON 对象
+ * @param logger 输出配置结构
+ * @retval None
+ */
 void ConfigLoader::parse_logger_config(const nlohmann::json& json, LoggerConfig& logger) {
     logger.name = json.at("name").get<std::string>();
     logger.level = json.value("level", "info");
@@ -261,6 +306,11 @@ void ConfigLoader::parse_logger_config(const nlohmann::json& json, LoggerConfig&
     }
 }
 
+/**
+ * @brief 读取环境变量并重写配置
+ * @param config 待修改的配置结构
+ * @retval None
+ */
 void ConfigLoader::apply_env_overrides(GlobalConfig& config) {
     if (const char* q_size = std::getenv("LUA_LOG_QUEUE_SIZE")) {
         if (const auto parsed = parse_size_value(q_size)) config.async.queue_size = *parsed;

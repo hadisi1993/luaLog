@@ -15,6 +15,10 @@ namespace {
  * 模拟 Lua 的 logger:info("fmt", arg1, arg2) 行为。
  * 内部优先使用 Lua 的 string.format 进行处理，以保证占位符行为与 Lua 原生一致。
  * 如果格式化失败，则采取备选方案：将所有参数用 tostring 转换并拼接。
+ * @param state Lua 环境状态
+ * @param format 格式化字符串
+ * @param args 变长参数
+ * @retval std::string 格式化后的结果
  */
 std::string format_lua_message(sol::this_state state,
                                const std::string& format,
@@ -49,6 +53,8 @@ std::string format_lua_message(sol::this_state state,
 
 /**
  * @brief 将 Lua Table 转换为 SinkConfig 结构体
+ * @param table Lua 表对象
+ * @retval SinkConfig 转换后的配置
  */
 SinkConfig sink_from_table(const sol::table& table) {
     SinkConfig sink;
@@ -65,6 +71,8 @@ SinkConfig sink_from_table(const sol::table& table) {
 
 /**
  * @brief 将 Lua Table 转换为 LoggerConfig 结构体
+ * @param table Lua 表对象
+ * @retval LoggerConfig 转换后的配置
  */
 LoggerConfig logger_from_table(const sol::table& table) {
     LoggerConfig config;
@@ -87,6 +95,8 @@ LoggerConfig logger_from_table(const sol::table& table) {
 
 /**
  * @brief 构建并返回 Lua 模块 table
+ * @param state Lua 环境状态
+ * @retval sol::table Lua 模块对象
  */
 sol::table make_module(sol::this_state state) {
     sol::state_view lua(state);
@@ -191,10 +201,20 @@ sol::table make_module(sol::this_state state) {
 
 } // namespace
 
+/**
+ * @brief 初始化 C++ 程序内嵌的 Lua 绑定
+ * @param lua sol::state 引用
+ * @retval None
+ */
 void init_lua_bindings(sol::state& lua) {
     lua["lua_logger"] = make_module(lua.lua_state());
 }
 
+/**
+ * @brief Lua 模块导出函数
+ * @param L Lua C 状态指针
+ * @retval int 返回值数量
+ */
 extern "C" int luaopen_lua_logger(lua_State* L) {
     sol::state_view lua(L);
     sol::table module = make_module(L);

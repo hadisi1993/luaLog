@@ -23,6 +23,8 @@ namespace {
  * @brief 内部工具函数：确保文件路径所在的父目录存在
  * 
  * 在创建文件 Sink 之前调用，防止因目录不存在导致创建失败。
+ * @param path 文件完整路径
+ * @retval None
  */
 void ensure_parent_directory(const std::string& path) {
     const auto parent = std::filesystem::path(path).parent_path();
@@ -35,6 +37,8 @@ void ensure_parent_directory(const std::string& path) {
 
 /**
  * @brief 获取全局单例引用
+ * @param None
+ * @retval LogManager& 管理器单例引用
  */
 LogManager& LogManager::get_instance() {
     static LogManager instance;
@@ -43,6 +47,8 @@ LogManager& LogManager::get_instance() {
 
 /**
  * @brief 析构时清理资源，确保日志完全写入
+ * @param None
+ * @retval None
  */
 LogManager::~LogManager() {
     shutdown();
@@ -52,6 +58,10 @@ LogManager::~LogManager() {
  * @brief 初始化或重新配置异步线程池
  * 
  * 注意：如果新的配置与当前一致，则不执行任何操作。
+ * @param queue_size 队列深度
+ * @param thread_count 线程数
+ * @param overflow_policy 溢出策略
+ * @retval None
  */
 void LogManager::init_async(size_t queue_size,
                             size_t thread_count,
@@ -79,6 +89,9 @@ void LogManager::init_async(size_t queue_size,
 
 /**
  * @brief 查询 Logger，不存在则按配置新建
+ * @param name Logger 名称
+ * @param config 配置结构
+ * @retval LuaLogger 封装好的日志对象
  */
 LuaLogger LogManager::get_or_create(const std::string& name, const LoggerConfig& config) {
     std::unique_lock lock(registry_mutex_);
@@ -93,6 +106,8 @@ LuaLogger LogManager::get_or_create(const std::string& name, const LoggerConfig&
 
 /**
  * @brief 对外公开的创建接口
+ * @param config 配置结构
+ * @retval LuaLogger 封装好的日志对象
  */
 LuaLogger LogManager::create_logger(const LoggerConfig& config) {
     std::unique_lock lock(registry_mutex_);
@@ -101,6 +116,8 @@ LuaLogger LogManager::create_logger(const LoggerConfig& config) {
 
 /**
  * @brief 核心创建逻辑（内部）
+ * @param config 配置结构
+ * @retval LuaLogger 封装好的日志对象
  */
 LuaLogger LogManager::create_logger_unlocked(const LoggerConfig& config) {
     if (config.name.empty()) {
@@ -153,6 +170,8 @@ LuaLogger LogManager::create_logger_unlocked(const LoggerConfig& config) {
 
 /**
  * @brief 线程安全的查询接口
+ * @param name Logger 名称
+ * @retval std::shared_ptr<spdlog::logger> spdlog 实例指针
  */
 std::shared_ptr<spdlog::logger> LogManager::get_logger(const std::string& name) {
     std::shared_lock lock(registry_mutex_);
@@ -164,6 +183,8 @@ std::shared_ptr<spdlog::logger> LogManager::get_logger(const std::string& name) 
 
 /**
  * @brief 移除 Logger 并显式刷新其缓冲区
+ * @param name Logger 名称
+ * @retval None
  */
 void LogManager::remove_logger(const std::string& name) {
     std::unique_lock lock(registry_mutex_);
@@ -181,6 +202,8 @@ void LogManager::remove_logger(const std::string& name) {
 
 /**
  * @brief 清理所有注册的日志器和异步资源
+ * @param None
+ * @retval None
  */
 void LogManager::shutdown() {
     std::unique_lock lock(registry_mutex_);
@@ -200,6 +223,8 @@ void LogManager::shutdown() {
 
 /**
  * @brief 并发刷新所有日志器
+ * @param None
+ * @retval None
  */
 void LogManager::flush_all() {
     std::shared_lock lock(registry_mutex_);
@@ -208,6 +233,11 @@ void LogManager::flush_all() {
     }
 }
 
+/**
+ * @brief 检查异步是否已初始化
+ * @param None
+ * @retval bool 初始化状态
+ */
 bool LogManager::is_async_initialized() const {
     std::shared_lock lock(registry_mutex_);
     return async_initialized_;
@@ -215,6 +245,8 @@ bool LogManager::is_async_initialized() const {
 
 /**
  * @brief 映射配置到 spdlog 的各种 Sink 类型
+ * @param config Sink 配置
+ * @retval std::shared_ptr<spdlog::sinks::sink> 创建的 Sink 指针
  */
 std::shared_ptr<spdlog::sinks::sink> LogManager::create_sink(const SinkConfig& config) {
     const auto type = normalize_token(config.type);
@@ -254,10 +286,20 @@ std::shared_ptr<spdlog::sinks::sink> LogManager::create_sink(const SinkConfig& c
     return sink;
 }
 
+/**
+ * @brief 映射日志级别字符串到枚举
+ * @param level 级别字符串
+ * @retval spdlog::level::level_enum 级别枚举
+ */
 spdlog::level::level_enum LogManager::parse_level(const std::string& level) {
     return parse_log_level(level);  
 }
 
+/**
+ * @brief 映射溢出策略字符串到枚举
+ * @param policy 策略字符串
+ * @retval spdlog::async_overflow_policy 策略枚举
+ */
 spdlog::async_overflow_policy LogManager::parse_overflow_policy(const std::string& policy) {
     const auto lowered = normalize_token(policy);
     if (lowered == "block") return spdlog::async_overflow_policy::block;
